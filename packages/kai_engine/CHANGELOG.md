@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Added
+- add CoreMessageRepository with callback-based persistence
+
+### Fixed
+- remove nested changelog artifacts
+
+### Changed
+- format
+- simplify timestamp formatting and fix error state handling
+- bump version to 0.2.0 across all packages
+- improve code formatting and add timestamp preservation in FirebaseAiContentAdapter
+- add KaiChatController and improve code formatting
+- improve README with accurate API examples and architecture diagrams
+- set all package versions to 0.1.0
+- Merge branch 'main' into dev
+- replace release-please with custom changelog and tagging workflows
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed

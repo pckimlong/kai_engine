@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Fixed
+- remove nested changelog artifacts
+
+### Changed
+- optional format CI
+- bump version to 0.2.0 across all packages
+- improve code formatting and add timestamp preservation in FirebaseAiContentAdapter
+- improve README with accurate API examples and architecture diagrams
+- Merge branch 'main' into dev
+- replace release-please with custom changelog and tagging workflows
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed
