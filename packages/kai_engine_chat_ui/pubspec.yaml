@@ -15,7 +15,7 @@ dependencies:
     sdk: flutter
   fast_immutable_collections: ^11.0.2
   gpt_markdown: ^1.1.2
-  kai_engine: ^0.1.1
+  kai_engine: ^0.2.0
 
 dev_dependencies:
   flutter_test:

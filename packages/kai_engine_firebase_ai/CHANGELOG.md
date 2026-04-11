@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Added
+- Timestamp preservation logic when converting Content to CoreMessage
+- Timestamp parsing from stored content with fallback handling
+- Timestamp storage in extensions for future round-trip conversions
+
+### Changed
+- Improved code formatting (multi-line getters, factory methods, class declarations)
+- Extracted contentJson variable for better readability
+- Updated kai_engine dependency to ^0.2.0
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed

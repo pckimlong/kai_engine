@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Added
+- CoreMessageRepository with callback-based persistence API
+- KaiChatController as ready-to-use chat controller implementation
+- Automatic timestamp-based sorting for InMemoryMessageRepository
+- onInitial callback for loading messages from persistence
+- onPut callback for persisting insert/update operations (upsert)
+- Optional onRemove callback for persisting deletions
+- Session caching and initialization state tracking
+- Static create() factory method with async initialization support
+- Optional callbacks for onPromptsReady and onStateChange
+- systemPrompt parameter to SimpleContextEngine for customization
+
+### Changed
+- Improved code formatting across the codebase
+- Simplified timestamp formatting to display HH:mm format
+- Fixed error state handling to use _setState consistently
+- Updated CoreMessageRepository callback signatures
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Changed
+- Version bump for release
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed

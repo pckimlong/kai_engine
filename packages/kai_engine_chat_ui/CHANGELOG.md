@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0] - 2026-04-11
+
+### Added
+- Controller-based architecture for KaiChatView with reactive state management
+- StreamBuilder integration for messages and generation state streams
+- onMessageSent and onError callbacks for better event handling
+- messageItemBuilder, transientItemBuilder, and functionCallBuilder for granular customization
+- showTimeLabel parameter to display message timestamps
+- Inline send/stop button option to KaiComposer with customization (icon, size, color)
+- avatarBuilder support for custom message avatars
+- Empty state support for message list
+
+### Changed
+- Migrated from direct message/state props to ChatControllerBase
+- Adjusted spacing and layout (reduced bubble widths, padding, and corner radius)
+- Changed bottom item spacing from theme.itemSpacing to 4px for first item
+- Simplified timestamp formatting to display HH:mm format
+- Updated kai_engine dependency to ^0.2.0
+
 ## [0.1.1] - 2025-12-31
 
 ### Changed
