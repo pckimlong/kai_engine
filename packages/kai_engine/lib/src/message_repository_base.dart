@@ -20,7 +20,8 @@ abstract interface class MessageRepositoryBase<T> {
 }
 
 /// Abstract interface for a core message repository. No adapter required.
-abstract interface class CoreMessageRepositoryBase extends MessageRepositoryBase<CoreMessage> {}
+abstract interface class CoreMessageRepositoryBase
+    extends MessageRepositoryBase<CoreMessage> {}
 
 /// Prebuilt repository for memory persistence.
 /// Messages are automatically sorted by timestamp on initialization.
@@ -75,15 +76,24 @@ final class InMemoryMessageRepository implements CoreMessageRepositoryBase {
 /// its own internal state for immediate read operations. Messages are
 /// automatically sorted by timestamp on initial load.
 final class CoreMessageRepository implements CoreMessageRepositoryBase {
-  final Future<Iterable<CoreMessage>> Function(ConversationSession session) onInitial;
-  final Future<void> Function(ConversationSession session, Iterable<CoreMessage> messages) onPut;
+  final Future<Iterable<CoreMessage>> Function(ConversationSession session)
+  onInitial;
+  final Future<void> Function(
+    ConversationSession session,
+    Iterable<CoreMessage> messages,
+  )
+  onPut;
   final Future<void> Function(Iterable<CoreMessage> messages)? onRemove;
 
   final List<CoreMessage> _messages = [];
   ConversationSession? _cachedSession;
   bool _isInitialized = false;
 
-  CoreMessageRepository({required this.onInitial, required this.onPut, this.onRemove});
+  CoreMessageRepository({
+    required this.onInitial,
+    required this.onPut,
+    this.onRemove,
+  });
 
   @override
   Future<Iterable<CoreMessage>> getMessages(ConversationSession session) async {
@@ -116,12 +126,18 @@ final class CoreMessageRepository implements CoreMessageRepositoryBase {
   }
 
   @override
-  Future<Iterable<CoreMessage>> updateMessages(Iterable<CoreMessage> messages) async {
+  Future<Iterable<CoreMessage>> updateMessages(
+    Iterable<CoreMessage> messages,
+  ) async {
     if (_cachedSession == null) {
-      throw StateError('Session not initialized. Call getMessages or saveMessages first.');
+      throw StateError(
+        'Session not initialized. Call getMessages or saveMessages first.',
+      );
     }
     for (var message in messages) {
-      final index = _messages.indexWhere((m) => m.messageId == message.messageId);
+      final index = _messages.indexWhere(
+        (m) => m.messageId == message.messageId,
+      );
       if (index != -1) {
         _messages[index] = message;
       }

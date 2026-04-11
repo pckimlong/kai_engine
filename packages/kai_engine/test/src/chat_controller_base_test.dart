@@ -18,9 +18,11 @@ GenerationResult createTestGenerationResult({
   );
 }
 
-final class MockConversationManager extends Mock implements ConversationManager<TestMessage> {
+final class MockConversationManager extends Mock
+    implements ConversationManager<TestMessage> {
   @override
-  ConversationSession get session => const ConversationSession(id: 'test_session');
+  ConversationSession get session =>
+      const ConversationSession(id: 'test_session');
 }
 
 class MockGenerationService extends Mock implements GenerationServiceBase {}
@@ -135,7 +137,10 @@ final class TestContextEngine extends ContextEngine {
     final userMessage =
         providedUserMessage?.copyWith(content: inputQuery.processedQuery) ??
         CoreMessage.user(content: inputQuery.processedQuery);
-    return Future.value((userMessage: userMessage, prompts: IList([userMessage])));
+    return Future.value((
+      userMessage: userMessage,
+      prompts: IList([userMessage]),
+    ));
   }
 }
 
@@ -175,7 +180,10 @@ final class TestChatController extends ChatControllerBase<TestMessage> {
 
   @override
   GenerationExecuteConfig generativeConfigs(IList<CoreMessage> prompts) {
-    return const GenerationExecuteConfig(tools: [], config: {'temperature': 0.7});
+    return const GenerationExecuteConfig(
+      tools: [],
+      config: {'temperature': 0.7},
+    );
   }
 }
 
@@ -193,7 +201,9 @@ void main() {
     registerFallbackValue(CancelToken());
     registerFallbackValue(CoreMessage.user(content: 'test'));
     registerFallbackValue(
-      createTestGenerationResult(messages: IList([CoreMessage.ai(content: 'test')])),
+      createTestGenerationResult(
+        messages: IList([CoreMessage.ai(content: 'test')]),
+      ),
     );
     registerFallbackValue(<ToolSchema>[]);
     registerFallbackValue(<String, dynamic>{});
@@ -225,7 +235,9 @@ void main() {
         ),
         initialRequestMessageId: 'test',
         requestMessages: const IList.empty(),
-        result: createTestGenerationResult(messages: IList([CoreMessage.ai(content: 'test')])),
+        result: createTestGenerationResult(
+          messages: IList([CoreMessage.ai(content: 'test')]),
+        ),
         conversationManager: MockConversationManager(),
       ),
     );
@@ -291,9 +303,11 @@ void main() {
                 CoreMessage? providedUserMessage,
               }) async => (
                 userMessage:
-                    providedUserMessage ?? CoreMessage.user(messageId: 'user-1', content: 'Hello'),
+                    providedUserMessage ??
+                    CoreMessage.user(messageId: 'user-1', content: 'Hello'),
                 prompts: IList([
-                  providedUserMessage ?? CoreMessage.user(messageId: 'user-1', content: 'Hello'),
+                  providedUserMessage ??
+                      CoreMessage.user(messageId: 'user-1', content: 'Hello'),
                 ]),
               ),
         );
@@ -307,9 +321,12 @@ void main() {
             config: any(named: 'config'),
           ),
         ).thenAnswer((_) {
-          final streamController = StreamController<GenerationState<GenerationResult>>();
+          final streamController =
+              StreamController<GenerationState<GenerationResult>>();
           final result = createTestGenerationResult(
-            messages: IList([CoreMessage.ai(messageId: 'ai-1', content: 'Hi there')]),
+            messages: IList([
+              CoreMessage.ai(messageId: 'ai-1', content: 'Hi there'),
+            ]),
           );
 
           Future.microtask(() {
@@ -320,12 +337,17 @@ void main() {
           return streamController.stream;
         });
 
-        when(() => mockConversationManager.addMessages(any())).thenAnswer((invocation) async {
-          final messages = invocation.positionalArguments[0] as IList<CoreMessage>;
+        when(() => mockConversationManager.addMessages(any())).thenAnswer((
+          invocation,
+        ) async {
+          final messages =
+              invocation.positionalArguments[0] as IList<CoreMessage>;
           return messages;
         });
 
-        when(() => mockConversationManager.updateMessages(any())).thenAnswer((_) async {});
+        when(
+          () => mockConversationManager.updateMessages(any()),
+        ).thenAnswer((_) async {});
 
         controller = TestChatController(
           conversationManager: mockConversationManager,
@@ -359,9 +381,14 @@ void main() {
         fakeQueryEngine.reset();
         fakeQueryEngine.throwOnExecute = Exception('Query processing failed');
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+        when(
+          () => mockConversationManager.removeMessages(any()),
+        ).thenAnswer((_) async {});
 
-        final result = await controller.submit('Hello', revertInputOnError: true);
+        final result = await controller.submit(
+          'Hello',
+          revertInputOnError: true,
+        );
 
         expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -396,9 +423,14 @@ void main() {
           testContextEngine: failingContextEngine,
         );
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+        when(
+          () => mockConversationManager.removeMessages(any()),
+        ).thenAnswer((_) async {});
 
-        final result = await failingController.submit('Hello', revertInputOnError: true);
+        final result = await failingController.submit(
+          'Hello',
+          revertInputOnError: true,
+        );
 
         expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -415,7 +447,8 @@ void main() {
             config: any(named: 'config'),
           ),
         ).thenAnswer((_) {
-          final streamController = StreamController<GenerationState<GenerationResult>>();
+          final streamController =
+              StreamController<GenerationState<GenerationResult>>();
 
           Future.microtask(() {
             streamController.addError(Exception('Generation failed'));
@@ -424,9 +457,14 @@ void main() {
           return streamController.stream;
         });
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+        when(
+          () => mockConversationManager.removeMessages(any()),
+        ).thenAnswer((_) async {});
 
-        final result = await controller.submit('Hello', revertInputOnError: true);
+        final result = await controller.submit(
+          'Hello',
+          revertInputOnError: true,
+        );
 
         expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -443,7 +481,8 @@ void main() {
             config: any(named: 'config'),
           ),
         ).thenAnswer((_) {
-          final streamController = StreamController<GenerationState<GenerationResult>>();
+          final streamController =
+              StreamController<GenerationState<GenerationResult>>();
 
           Future.microtask(() {
             streamController.close();
@@ -452,9 +491,14 @@ void main() {
           return streamController.stream;
         });
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+        when(
+          () => mockConversationManager.removeMessages(any()),
+        ).thenAnswer((_) async {});
 
-        final result = await controller.submit('Hello', revertInputOnError: true);
+        final result = await controller.submit(
+          'Hello',
+          revertInputOnError: true,
+        );
 
         expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -462,70 +506,97 @@ void main() {
       });
 
       test('should handle post response engine failure gracefully', () async {
-        fakePostResponseEngine.throwOnExecute = Exception('Post response failed');
+        fakePostResponseEngine.throwOnExecute = Exception(
+          'Post response failed',
+        );
 
         final result = await controller.submit('Hello');
 
         expect(result, isA<GenerationErrorState<GenerationResult>>());
       });
 
-      test('should revert input on error when revertInputOnError is true', () async {
-        fakeQueryEngine.reset();
-        fakeQueryEngine.throwOnExecute = Exception('Query failed');
+      test(
+        'should revert input on error when revertInputOnError is true',
+        () async {
+          fakeQueryEngine.reset();
+          fakeQueryEngine.throwOnExecute = Exception('Query failed');
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+          when(
+            () => mockConversationManager.removeMessages(any()),
+          ).thenAnswer((_) async {});
 
-        final result = await controller.submit('Hello', revertInputOnError: true);
+          final result = await controller.submit(
+            'Hello',
+            revertInputOnError: true,
+          );
 
-        expect(result, isA<GenerationErrorState<GenerationResult>>());
+          expect(result, isA<GenerationErrorState<GenerationResult>>());
 
-        verify(() => mockConversationManager.removeMessages(any())).called(1);
-      });
+          verify(() => mockConversationManager.removeMessages(any())).called(1);
+        },
+      );
 
-      test('should revert persisted message on error when revertInputOnError is true', () async {
-        when(
-          () => mockGenerationService.stream(
-            any(),
-            cancelToken: any(named: 'cancelToken'),
-            tools: any(named: 'tools'),
-            toolingConfig: any(named: 'toolingConfig'),
-            config: any(named: 'config'),
-          ),
-        ).thenThrow(Exception('Generation failed'));
+      test(
+        'should revert persisted message on error when revertInputOnError is true',
+        () async {
+          when(
+            () => mockGenerationService.stream(
+              any(),
+              cancelToken: any(named: 'cancelToken'),
+              tools: any(named: 'tools'),
+              toolingConfig: any(named: 'toolingConfig'),
+              config: any(named: 'config'),
+            ),
+          ).thenThrow(Exception('Generation failed'));
 
-        when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+          when(
+            () => mockConversationManager.removeMessages(any()),
+          ).thenAnswer((_) async {});
 
-        final result = await controller.submit('Hello', revertInputOnError: true);
+          final result = await controller.submit(
+            'Hello',
+            revertInputOnError: true,
+          );
 
-        expect(result, isA<GenerationErrorState<GenerationResult>>());
+          expect(result, isA<GenerationErrorState<GenerationResult>>());
 
-        verify(() => mockConversationManager.removeMessages(any())).called(1);
-      });
+          verify(() => mockConversationManager.removeMessages(any())).called(1);
+        },
+      );
 
-      test('should not revert input on error when revertInputOnError is false', () async {
-        fakeQueryEngine.reset();
-        fakeQueryEngine.throwOnExecute = Exception('Query failed');
+      test(
+        'should not revert input on error when revertInputOnError is false',
+        () async {
+          fakeQueryEngine.reset();
+          fakeQueryEngine.throwOnExecute = Exception('Query failed');
 
-        final result = await controller.submit('Hello', revertInputOnError: false);
+          final result = await controller.submit(
+            'Hello',
+            revertInputOnError: false,
+          );
 
-        expect(result, isA<GenerationErrorState<GenerationResult>>());
+          expect(result, isA<GenerationErrorState<GenerationResult>>());
 
-        verifyNever(() => mockConversationManager.removeMessages(any()));
-      });
+          verifyNever(() => mockConversationManager.removeMessages(any()));
+        },
+      );
 
-      test('should pass custom generative configs to generation service', () async {
-        await controller.submit('Hello');
+      test(
+        'should pass custom generative configs to generation service',
+        () async {
+          await controller.submit('Hello');
 
-        verify(
-          () => mockGenerationService.stream(
-            any(),
-            cancelToken: any(named: 'cancelToken'),
-            tools: [],
-            toolingConfig: any(named: 'toolingConfig'),
-            config: {'temperature': 0.7},
-          ),
-        ).called(1);
-      });
+          verify(
+            () => mockGenerationService.stream(
+              any(),
+              cancelToken: any(named: 'cancelToken'),
+              tools: [],
+              toolingConfig: any(named: 'toolingConfig'),
+              config: {'temperature': 0.7},
+            ),
+          ).called(1);
+        },
+      );
 
       test(
         'should handle stream error states and revert input when revertInputOnError is true',
@@ -539,11 +610,14 @@ void main() {
               config: any(named: 'config'),
             ),
           ).thenAnswer((_) {
-            final streamController = StreamController<GenerationState<GenerationResult>>();
+            final streamController =
+                StreamController<GenerationState<GenerationResult>>();
 
             Future.microtask(() {
               streamController.add(
-                GenerationState.error(KaiException.exception('Stream generation failed')),
+                GenerationState.error(
+                  KaiException.exception('Stream generation failed'),
+                ),
               );
               streamController.close();
             });
@@ -551,9 +625,14 @@ void main() {
             return streamController.stream;
           });
 
-          when(() => mockConversationManager.removeMessages(any())).thenAnswer((_) async {});
+          when(
+            () => mockConversationManager.removeMessages(any()),
+          ).thenAnswer((_) async {});
 
-          final result = await controller.submit('Hello', revertInputOnError: true);
+          final result = await controller.submit(
+            'Hello',
+            revertInputOnError: true,
+          );
 
           expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -573,11 +652,14 @@ void main() {
               config: any(named: 'config'),
             ),
           ).thenAnswer((_) {
-            final streamController = StreamController<GenerationState<GenerationResult>>();
+            final streamController =
+                StreamController<GenerationState<GenerationResult>>();
 
             Future.microtask(() {
               streamController.add(
-                GenerationState.error(KaiException.exception('Stream generation failed')),
+                GenerationState.error(
+                  KaiException.exception('Stream generation failed'),
+                ),
               );
               streamController.close();
             });
@@ -585,7 +667,10 @@ void main() {
             return streamController.stream;
           });
 
-          final result = await controller.submit('Hello', revertInputOnError: false);
+          final result = await controller.submit(
+            'Hello',
+            revertInputOnError: false,
+          );
 
           expect(result, isA<GenerationErrorState<GenerationResult>>());
 
@@ -595,7 +680,9 @@ void main() {
 
       test('should emit states through stream during submission', () async {
         final states = <GenerationState<GenerationResult>>[];
-        final subscription = controller.generationStateStream.listen(states.add);
+        final subscription = controller.generationStateStream.listen(
+          states.add,
+        );
 
         await controller.submit('Hello');
 
@@ -606,96 +693,112 @@ void main() {
         await subscription.cancel();
       });
 
-      test('should not have duplicate user input in prompt sent to stream', () async {
-        IList<CoreMessage>? capturedPrompts;
+      test(
+        'should not have duplicate user input in prompt sent to stream',
+        () async {
+          IList<CoreMessage>? capturedPrompts;
 
-        final localMockConversationManager = MockConversationManager();
-        final localMockGenerationService = MockGenerationService();
-        final localFakeQueryEngine = FakeQueryEngine();
-        final localFakePostResponseEngine = FakePostResponseEngine();
+          final localMockConversationManager = MockConversationManager();
+          final localMockGenerationService = MockGenerationService();
+          final localFakeQueryEngine = FakeQueryEngine();
+          final localFakePostResponseEngine = FakePostResponseEngine();
 
-        when(() => localMockConversationManager.getMessages()).thenAnswer(
-          (_) async => IList([
-            CoreMessage.user(content: 'Previous message'),
-            CoreMessage.ai(content: 'Previous response'),
-          ]),
-        );
-
-        when(() => localMockConversationManager.addMessages(any())).thenAnswer((invocation) async {
-          final messages = invocation.positionalArguments[0] as IList<CoreMessage>;
-          return messages;
-        });
-
-        when(() => localMockConversationManager.updateMessages(any())).thenAnswer((_) async {});
-
-        localFakeQueryEngine.onExecute = (input) async => QueryContext(
-          originalQuery: input.rawInput,
-          processedQuery: input.rawInput,
-          session: const ConversationSession(id: 'test_session'),
-        );
-
-        when(
-          () => localMockGenerationService.stream(
-            captureAny(that: isA<IList<CoreMessage>>()),
-            cancelToken: any(named: 'cancelToken'),
-            tools: any(named: 'tools'),
-            toolingConfig: any(named: 'toolingConfig'),
-            config: any(named: 'config'),
-          ),
-        ).thenAnswer((invocation) {
-          capturedPrompts = invocation.positionalArguments[0] as IList<CoreMessage>;
-
-          final streamController = StreamController<GenerationState<GenerationResult>>();
-          final result = createTestGenerationResult(
-            messages: IList([CoreMessage.ai(messageId: 'ai-1', content: 'Hi there')]),
+          when(() => localMockConversationManager.getMessages()).thenAnswer(
+            (_) async => IList([
+              CoreMessage.user(content: 'Previous message'),
+              CoreMessage.ai(content: 'Previous response'),
+            ]),
           );
 
-          Future.microtask(() {
-            streamController.add(GenerationState.complete(result));
-            streamController.close();
+          when(
+            () => localMockConversationManager.addMessages(any()),
+          ).thenAnswer((invocation) async {
+            final messages =
+                invocation.positionalArguments[0] as IList<CoreMessage>;
+            return messages;
           });
 
-          return streamController.stream;
-        });
+          when(
+            () => localMockConversationManager.updateMessages(any()),
+          ).thenAnswer((_) async {});
 
-        final localTestContextEngine = TestContextEngine(
-          generateFunction:
-              ({
-                required IList<CoreMessage> source,
-                required QueryContext inputQuery,
-                CoreMessage? providedUserMessage,
-              }) async => (
-                userMessage:
-                    providedUserMessage ?? CoreMessage.user(messageId: 'user-1', content: 'Hello'),
-                prompts: IList([
-                  CoreMessage.user(content: 'Previous message'),
-                  CoreMessage.ai(content: 'Previous response'),
-                  providedUserMessage ?? CoreMessage.user(messageId: 'user-1', content: 'Hello'),
-                ]),
-              ),
-        );
+          localFakeQueryEngine.onExecute = (input) async => QueryContext(
+            originalQuery: input.rawInput,
+            processedQuery: input.rawInput,
+            session: const ConversationSession(id: 'test_session'),
+          );
 
-        final localController = TestChatController(
-          conversationManager: localMockConversationManager,
-          generationService: localMockGenerationService,
-          queryEngine: localFakeQueryEngine,
-          postResponseEngine: localFakePostResponseEngine,
-          testContextEngine: localTestContextEngine,
-        );
+          when(
+            () => localMockGenerationService.stream(
+              captureAny(that: isA<IList<CoreMessage>>()),
+              cancelToken: any(named: 'cancelToken'),
+              tools: any(named: 'tools'),
+              toolingConfig: any(named: 'toolingConfig'),
+              config: any(named: 'config'),
+            ),
+          ).thenAnswer((invocation) {
+            capturedPrompts =
+                invocation.positionalArguments[0] as IList<CoreMessage>;
 
-        await localController.submit('Hello');
+            final streamController =
+                StreamController<GenerationState<GenerationResult>>();
+            final result = createTestGenerationResult(
+              messages: IList([
+                CoreMessage.ai(messageId: 'ai-1', content: 'Hi there'),
+              ]),
+            );
 
-        expect(capturedPrompts, isNotNull);
-        expect(capturedPrompts!.length, equals(3));
+            Future.microtask(() {
+              streamController.add(GenerationState.complete(result));
+              streamController.close();
+            });
 
-        expect(capturedPrompts![0].content, equals('Previous message'));
-        expect(capturedPrompts![1].content, equals('Previous response'));
-        expect(capturedPrompts![2].content, equals('Hello'));
+            return streamController.stream;
+          });
 
-        final helloMessages = capturedPrompts!.where((msg) => msg.content == 'Hello').toList();
-        expect(helloMessages.length, equals(1));
-        expect(helloMessages[0].messageId, isNotEmpty);
-      });
+          final localTestContextEngine = TestContextEngine(
+            generateFunction:
+                ({
+                  required IList<CoreMessage> source,
+                  required QueryContext inputQuery,
+                  CoreMessage? providedUserMessage,
+                }) async => (
+                  userMessage:
+                      providedUserMessage ??
+                      CoreMessage.user(messageId: 'user-1', content: 'Hello'),
+                  prompts: IList([
+                    CoreMessage.user(content: 'Previous message'),
+                    CoreMessage.ai(content: 'Previous response'),
+                    providedUserMessage ??
+                        CoreMessage.user(messageId: 'user-1', content: 'Hello'),
+                  ]),
+                ),
+          );
+
+          final localController = TestChatController(
+            conversationManager: localMockConversationManager,
+            generationService: localMockGenerationService,
+            queryEngine: localFakeQueryEngine,
+            postResponseEngine: localFakePostResponseEngine,
+            testContextEngine: localTestContextEngine,
+          );
+
+          await localController.submit('Hello');
+
+          expect(capturedPrompts, isNotNull);
+          expect(capturedPrompts!.length, equals(3));
+
+          expect(capturedPrompts![0].content, equals('Previous message'));
+          expect(capturedPrompts![1].content, equals('Previous response'));
+          expect(capturedPrompts![2].content, equals('Hello'));
+
+          final helloMessages = capturedPrompts!
+              .where((msg) => msg.content == 'Hello')
+              .toList();
+          expect(helloMessages.length, equals(1));
+          expect(helloMessages[0].messageId, isNotEmpty);
+        },
+      );
     });
 
     group('streams', () {
@@ -726,9 +829,12 @@ void main() {
           config: any(named: 'config'),
         ),
       ).thenAnswer((_) {
-        final streamController = StreamController<GenerationState<GenerationResult>>();
+        final streamController =
+            StreamController<GenerationState<GenerationResult>>();
         final result = createTestGenerationResult(
-          messages: IList([CoreMessage.ai(messageId: 'ai-1', content: 'Response')]),
+          messages: IList([
+            CoreMessage.ai(messageId: 'ai-1', content: 'Response'),
+          ]),
         );
 
         Future.microtask(() {
@@ -851,16 +957,21 @@ void main() {
         controller.dispose();
       });
 
-      test('should use InMemoryMessageRepository when repository not provided', () async {
-        final controller = await KaiChatController.create(generationService: mockGenerationService);
+      test(
+        'should use InMemoryMessageRepository when repository not provided',
+        () async {
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+          );
 
-        expect(controller, isNotNull);
+          expect(controller, isNotNull);
 
-        final messages = await controller.getAllMessages();
-        expect(messages, isA<IList<CoreMessage>>());
+          final messages = await controller.getAllMessages();
+          expect(messages, isA<IList<CoreMessage>>());
 
-        controller.dispose();
-      });
+          controller.dispose();
+        },
+      );
 
       test('should create controller with all parameters', () async {
         final queryEngine = FakeQueryEngine();
@@ -900,48 +1011,58 @@ void main() {
         controller.dispose();
       });
 
-      test('should create multiple controllers with different sessionIds', () async {
-        final controller1 = await KaiChatController.create(
-          sessionId: 'session-1',
-          generationService: mockGenerationService,
-        );
+      test(
+        'should create multiple controllers with different sessionIds',
+        () async {
+          final controller1 = await KaiChatController.create(
+            sessionId: 'session-1',
+            generationService: mockGenerationService,
+          );
 
-        final controller2 = await KaiChatController.create(
-          sessionId: 'session-2',
-          generationService: mockGenerationService,
-        );
+          final controller2 = await KaiChatController.create(
+            sessionId: 'session-2',
+            generationService: mockGenerationService,
+          );
 
-        expect(controller1, isNotNull);
-        expect(controller2, isNotNull);
-        expect(controller1, isNot(equals(controller2)));
+          expect(controller1, isNotNull);
+          expect(controller2, isNotNull);
+          expect(controller1, isNot(equals(controller2)));
 
-        controller1.dispose();
-        controller2.dispose();
-      });
+          controller1.dispose();
+          controller2.dispose();
+        },
+      );
     });
 
     group('submit', () {
-      test('should handle successful submission with default configuration', () async {
-        final controller = await KaiChatController.create(
-          generationService: mockGenerationService,
-          systemPrompt: 'You are helpful',
-        );
+      test(
+        'should handle successful submission with default configuration',
+        () async {
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+            systemPrompt: 'You are helpful',
+          );
 
-        final result = await controller.submit('Hello, how are you?');
+          final result = await controller.submit('Hello, how are you?');
 
-        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+          expect(result, isA<GenerationCompleteState<GenerationResult>>());
 
-        final messages = await controller.getAllMessages();
-        expect(messages.length, greaterThan(0));
+          final messages = await controller.getAllMessages();
+          expect(messages.length, greaterThan(0));
 
-        controller.dispose();
-      });
+          controller.dispose();
+        },
+      );
 
       test('should emit loading and complete states', () async {
-        final controller = await KaiChatController.create(generationService: mockGenerationService);
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+        );
 
         final states = <GenerationState<GenerationResult>>[];
-        final subscription = controller.generationStateStream.listen(states.add);
+        final subscription = controller.generationStateStream.listen(
+          states.add,
+        );
 
         await controller.submit('Test message');
 
@@ -953,38 +1074,49 @@ void main() {
         controller.dispose();
       });
 
-      test('should handle error and revert input when revertInputOnError is true', () async {
-        when(
-          () => mockGenerationService.stream(
-            any(),
-            cancelToken: any(named: 'cancelToken'),
-            tools: any(named: 'tools'),
-            toolingConfig: any(named: 'toolingConfig'),
-            config: any(named: 'config'),
-          ),
-        ).thenAnswer((_) {
-          final streamController = StreamController<GenerationState<GenerationResult>>();
+      test(
+        'should handle error and revert input when revertInputOnError is true',
+        () async {
+          when(
+            () => mockGenerationService.stream(
+              any(),
+              cancelToken: any(named: 'cancelToken'),
+              tools: any(named: 'tools'),
+              toolingConfig: any(named: 'toolingConfig'),
+              config: any(named: 'config'),
+            ),
+          ).thenAnswer((_) {
+            final streamController =
+                StreamController<GenerationState<GenerationResult>>();
 
-          Future.microtask(() {
-            streamController.addError(Exception('Generation failed'));
+            Future.microtask(() {
+              streamController.addError(Exception('Generation failed'));
+            });
+
+            return streamController.stream;
           });
 
-          return streamController.stream;
-        });
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+          );
 
-        final controller = await KaiChatController.create(generationService: mockGenerationService);
+          final result = await controller.submit(
+            'Test message',
+            revertInputOnError: true,
+          );
 
-        final result = await controller.submit('Test message', revertInputOnError: true);
+          expect(result, isA<GenerationErrorState<GenerationResult>>());
 
-        expect(result, isA<GenerationErrorState<GenerationResult>>());
-
-        controller.dispose();
-      });
+          controller.dispose();
+        },
+      );
     });
 
     group('messagesStream', () {
       test('should emit messages through stream', () async {
-        final controller = await KaiChatController.create(generationService: mockGenerationService);
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+        );
 
         final messagesList = <IList<CoreMessage>>[];
         final subscription = controller.messagesStream.listen(messagesList.add);
