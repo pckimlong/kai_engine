@@ -174,7 +174,7 @@ abstract base class ChatControllerBase<TEntity> {
       final errorState = GenerationState<GenerationResult>.error(
         KaiException.exception(error.toString(), stackTrace),
       );
-      _generationStateController.add(errorState);
+      _setState(errorState);
       return errorState;
     }
   }
@@ -213,4 +213,178 @@ abstract base class ChatControllerBase<TEntity> {
   /// Execute before the final generation step, allow to track what being send for generation
   /// this allow to track what being sent for generation. this helpful for logging etc
   void onPromptsReady(IList<CoreMessage> messages) {}
+}
+
+/// A ready-to-use chat controller implementation for AI-powered conversations.
+///
+/// `KaiChatController` is the primary entry point for integrating AI chat functionality
+/// into your application. It extends [ChatControllerBase] with sensible defaults
+/// and a convenient factory constructor for quick setup.
+///
+/// ## Features
+/// - **Simple initialization**: Use [create] factory for async setup with minimal configuration
+/// - **Flexible storage**: Supports both in-memory and persistent message storage
+/// - **Customizable context**: Configure system prompts or provide custom [ContextEngine]
+/// - **Extensible pipeline**: Add query preprocessing and post-response processing
+///
+/// ## Basic Usage
+/// ```dart
+/// final controller = await KaiChatController.create(
+///   generationService: myGenerationService,
+///   systemPrompt: 'You are a helpful assistant.',
+/// );
+///
+/// // Submit user input and get AI response
+/// final result = await controller.submit('Hello!');
+///
+/// // Listen to message updates
+/// controller.messagesStream.listen((messages) {
+///   print('Messages: $messages');
+/// });
+/// ```
+///
+/// ## With Persistent Storage
+/// ```dart
+/// final controller = await KaiChatController.create(
+///   sessionId: 'user-123-session-1',
+///   generationService: myGenerationService,
+///   repository: MyFirebaseMessageRepository(),
+///   systemPrompt: 'You are a helpful assistant.',
+/// );
+/// ```
+///
+/// ## With Custom Context Engine
+/// ```dart
+/// final controller = await KaiChatController.create(
+///   generationService: myGenerationService,
+///   contextEngine: ContextEngine.builder([
+///     PromptTemplate.system('You are an expert coder.'),
+///     PromptTemplate.buildParallel(UserProfileContext()),
+///     PromptTemplate.buildSequential(HistoryContext()),
+///     PromptTemplate.input(),
+///   ]),
+/// );
+/// ```
+///
+/// See also:
+/// - [ChatControllerBase] for the underlying orchestration logic
+/// - [ContextEngine] for customizing prompt construction
+/// - [ConversationManager] for message persistence details
+final class KaiChatController extends ChatControllerBase<CoreMessage> {
+  final ContextEngine _contextEngine;
+  final void Function(IList<CoreMessage> messages)? _onPromptsReady;
+  final void Function(GenerationState<GenerationResult> state)? _onStateChange;
+
+  KaiChatController._({
+    required ContextEngine contextEngine,
+    required super.conversationManager,
+    required super.queryEngine,
+    required super.generationService,
+    required super.postResponseEngine,
+    void Function(IList<CoreMessage> messages)? onPromptsReady,
+    void Function(GenerationState<GenerationResult> state)? onStateChange,
+  }) : _contextEngine = contextEngine,
+       _onPromptsReady = onPromptsReady,
+       _onStateChange = onStateChange;
+
+  @override
+  ContextEngine build() => _contextEngine;
+
+  /// Creates a new [KaiChatController] with async initialization.
+  ///
+  /// This factory method handles all the setup required for a functional chat controller,
+  /// including creating the conversation session and loading existing messages from storage.
+  ///
+  /// ## Parameters
+  ///
+  /// - **[sessionId]**: Unique identifier for the conversation session. Defaults to `'default'`.
+  ///   Use different session IDs to maintain separate conversation threads.
+  ///
+  /// - **[generationService]**: Required. The AI generation service that handles
+  ///   communication with the AI backend (e.g., OpenAI, Gemini, Claude).
+  ///
+  /// - **[repository]**: Optional message repository for persistent storage.
+  ///   If not provided, uses [InMemoryMessageRepository] (messages lost on app restart).
+  ///   Implement [CoreMessageRepository] for custom persistence (Firebase, SQLite, etc.).
+  ///
+  /// - **[contextEngine]**: Optional custom context engine for advanced prompt construction.
+  ///   Mutually exclusive with [systemPrompt] - provide one or the other, not both.
+  ///
+  /// - **[systemPrompt]**: Optional system prompt text for simple use cases.
+  ///   Creates a [SimpleContextEngine] internally. Cannot be used with [contextEngine].
+  ///
+  /// - **[queryEngine]**: Optional query preprocessor for input transformation,
+  ///   intent detection, or query augmentation before context building.
+  ///
+  /// - **[postEngine]**: Optional post-response processor for actions after AI generation,
+  ///   such as analytics, logging, or triggering side effects.
+  ///
+  /// - **[onPromptsReady]**: Optional callback invoked when prompts are ready for generation.
+  ///   Receives the list of messages that will be sent to the AI service.
+  ///
+  /// - **[onStateChange]**: Optional callback invoked when the generation state changes.
+  ///   Receives the current [GenerationState] for tracking progress.
+  ///
+  /// ## Returns
+  /// A fully initialized [KaiChatController] ready for use.
+  ///
+  /// ## Throws
+  /// - [AssertionError] if both [contextEngine] and [systemPrompt] are provided.
+  ///
+  /// ## Example
+  /// ```dart
+  /// final controller = await KaiChatController.create(
+  ///   sessionId: 'chat-${DateTime.now().millisecondsSinceEpoch}',
+  ///   generationService: GeminiGenerationService(apiKey: 'your-key'),
+  ///   repository: FirebaseMessageRepository(userId: currentUser.id),
+  ///   systemPrompt: 'You are a friendly cooking assistant.',
+  /// );
+  /// ```
+  static Future<KaiChatController> create({
+    String sessionId = 'default',
+    required GenerationServiceBase generationService,
+    CoreMessageRepository? repository,
+    ContextEngine? contextEngine,
+    String? systemPrompt,
+    QueryEngineBase? queryEngine,
+    PostResponseEngineBase? postEngine,
+    void Function(IList<CoreMessage> messages)? onPromptsReady,
+    void Function(GenerationState<GenerationResult> state)? onStateChange,
+  }) async {
+    assert(
+      contextEngine == null || systemPrompt == null,
+      'Cannot provide both contextEngine and systemPrompt. Use contextEngine for custom prompt building, or systemPrompt for simple cases.',
+    );
+
+    final session = ConversationSession.withCurrentTime(id: sessionId);
+
+    final conversation = await ConversationManager.create(
+      repository: repository ?? InMemoryMessageRepository(),
+      session: session,
+      messageAdapter: CoreMessageAdapter(),
+    );
+
+    return KaiChatController._(
+      contextEngine:
+          contextEngine ?? SimpleContextEngine(systemPrompt: systemPrompt),
+      conversationManager: conversation,
+      queryEngine: queryEngine,
+      postResponseEngine: postEngine,
+      generationService: generationService,
+      onPromptsReady: onPromptsReady,
+      onStateChange: onStateChange,
+    );
+  }
+
+  @override
+  void onPromptsReady(IList<CoreMessage> messages) {
+    super.onPromptsReady(messages);
+    _onPromptsReady?.call(messages);
+  }
+
+  @override
+  void onStateChange(GenerationState<GenerationResult> state) {
+    super.onStateChange(state);
+    _onStateChange?.call(state);
+  }
 }

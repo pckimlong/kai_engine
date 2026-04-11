@@ -263,12 +263,18 @@ abstract base class ContextEngine
 ///
 /// This implementation is suitable for most basic conversational AI scenarios.
 final class SimpleContextEngine extends ContextEngine {
+  final String? systemPrompt;
+
   @override
   List<PromptTemplate> get promptBuilder => [
-    PromptTemplate.system("You're kai, a useful friendly personal assistant."),
+    PromptTemplate.system(
+      systemPrompt ?? "You're kai, a useful friendly personal assistant.",
+    ),
     PromptTemplate.buildSequential(HistoryContext()),
     PromptTemplate.input(),
   ];
+
+  SimpleContextEngine({this.systemPrompt});
 }
 
 @freezed

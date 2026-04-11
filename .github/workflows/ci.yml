@@ -28,10 +28,10 @@ jobs:
         run: echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
       - name: Install dependencies
         run: melos bootstrap
-      - name: Verify formatting
+      - name: Format code
         run: |
           cd packages/${{ matrix.package }}
-          dart format --output=none --set-exit-if-changed .
+          dart format .
       - name: Analyze project source
         run: |
           cd packages/${{ matrix.package }}

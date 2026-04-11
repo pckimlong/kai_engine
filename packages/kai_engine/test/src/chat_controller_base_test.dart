@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:test/test.dart';
 import 'package:kai_engine/kai_engine.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:test/test.dart';
 
 GenerationResult createTestGenerationResult({
   required IList<CoreMessage> messages,
@@ -810,6 +810,323 @@ void main() {
     group('dispose', () {
       test('should dispose resources without errors', () {
         expect(() => controller.dispose(), returnsNormally);
+      });
+    });
+  });
+
+  group('KaiChatController', () {
+    late MockGenerationService mockGenerationService;
+
+    setUp(() {
+      mockGenerationService = MockGenerationService();
+
+      when(
+        () => mockGenerationService.stream(
+          any(),
+          cancelToken: any(named: 'cancelToken'),
+          tools: any(named: 'tools'),
+          toolingConfig: any(named: 'toolingConfig'),
+          config: any(named: 'config'),
+        ),
+      ).thenAnswer((_) {
+        final streamController =
+            StreamController<GenerationState<GenerationResult>>();
+        final result = createTestGenerationResult(
+          messages: IList([
+            CoreMessage.ai(messageId: 'ai-1', content: 'Response'),
+          ]),
+        );
+
+        Future.microtask(() {
+          streamController.add(GenerationState.complete(result));
+          streamController.close();
+        });
+
+        return streamController.stream;
+      });
+    });
+
+    group('create', () {
+      test(
+        'should throw AssertionError when both contextEngine and systemPrompt are provided',
+        () async {
+          expect(
+            () => KaiChatController.create(
+              generationService: mockGenerationService,
+              contextEngine: TestContextEngine(),
+              systemPrompt: 'You are helpful',
+            ),
+            throwsA(isA<AssertionError>()),
+          );
+        },
+      );
+
+      test(
+        'should create controller with default values when no optional parameters provided',
+        () async {
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+          );
+
+          expect(controller, isNotNull);
+          expect(controller, isA<KaiChatController>());
+
+          controller.dispose();
+        },
+      );
+
+      test('should create controller with custom sessionId', () async {
+        final controller = await KaiChatController.create(
+          sessionId: 'custom-session-123',
+          generationService: mockGenerationService,
+        );
+
+        expect(controller, isNotNull);
+
+        final messages = await controller.getAllMessages();
+        expect(messages, isNotNull);
+
+        controller.dispose();
+      });
+
+      test('should create controller with systemPrompt', () async {
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+          systemPrompt: 'You are a helpful assistant.',
+        );
+
+        expect(controller, isNotNull);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        controller.dispose();
+      });
+
+      test('should create controller with custom contextEngine', () async {
+        final customContextEngine = TestContextEngine();
+
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+          contextEngine: customContextEngine,
+        );
+
+        expect(controller, isNotNull);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        controller.dispose();
+      });
+
+      test('should create controller with queryEngine', () async {
+        final queryEngine = FakeQueryEngine();
+
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+          queryEngine: queryEngine,
+        );
+
+        expect(controller, isNotNull);
+        expect(queryEngine.executeCalled, isFalse);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        expect(queryEngine.executeCalled, isTrue);
+
+        controller.dispose();
+      });
+
+      test('should create controller with postEngine', () async {
+        final postEngine = FakePostResponseEngine();
+
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+          postEngine: postEngine,
+        );
+
+        expect(controller, isNotNull);
+        expect(postEngine.executeCalled, isFalse);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        expect(postEngine.executeCalled, isTrue);
+
+        controller.dispose();
+      });
+
+      test(
+        'should use InMemoryMessageRepository when repository not provided',
+        () async {
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+          );
+
+          expect(controller, isNotNull);
+
+          final messages = await controller.getAllMessages();
+          expect(messages, isA<IList<CoreMessage>>());
+
+          controller.dispose();
+        },
+      );
+
+      test('should create controller with all parameters', () async {
+        final queryEngine = FakeQueryEngine();
+        final postEngine = FakePostResponseEngine();
+        final customContextEngine = TestContextEngine();
+
+        final controller = await KaiChatController.create(
+          sessionId: 'full-test-session',
+          generationService: mockGenerationService,
+          contextEngine: customContextEngine,
+          queryEngine: queryEngine,
+          postEngine: postEngine,
+        );
+
+        expect(controller, isNotNull);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        expect(queryEngine.executeCalled, isTrue);
+        expect(postEngine.executeCalled, isTrue);
+
+        controller.dispose();
+      });
+
+      test('should handle empty systemPrompt', () async {
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+          systemPrompt: '',
+        );
+
+        expect(controller, isNotNull);
+
+        final result = await controller.submit('Hello');
+        expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+        controller.dispose();
+      });
+
+      test(
+        'should create multiple controllers with different sessionIds',
+        () async {
+          final controller1 = await KaiChatController.create(
+            sessionId: 'session-1',
+            generationService: mockGenerationService,
+          );
+
+          final controller2 = await KaiChatController.create(
+            sessionId: 'session-2',
+            generationService: mockGenerationService,
+          );
+
+          expect(controller1, isNotNull);
+          expect(controller2, isNotNull);
+          expect(controller1, isNot(equals(controller2)));
+
+          controller1.dispose();
+          controller2.dispose();
+        },
+      );
+    });
+
+    group('submit', () {
+      test(
+        'should handle successful submission with default configuration',
+        () async {
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+            systemPrompt: 'You are helpful',
+          );
+
+          final result = await controller.submit('Hello, how are you?');
+
+          expect(result, isA<GenerationCompleteState<GenerationResult>>());
+
+          final messages = await controller.getAllMessages();
+          expect(messages.length, greaterThan(0));
+
+          controller.dispose();
+        },
+      );
+
+      test('should emit loading and complete states', () async {
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+        );
+
+        final states = <GenerationState<GenerationResult>>[];
+        final subscription = controller.generationStateStream.listen(
+          states.add,
+        );
+
+        await controller.submit('Test message');
+
+        expect(states.length, greaterThan(1));
+        expect(states.any((s) => s is GenerationLoadingState), isTrue);
+        expect(states.any((s) => s is GenerationCompleteState), isTrue);
+
+        await subscription.cancel();
+        controller.dispose();
+      });
+
+      test(
+        'should handle error and revert input when revertInputOnError is true',
+        () async {
+          when(
+            () => mockGenerationService.stream(
+              any(),
+              cancelToken: any(named: 'cancelToken'),
+              tools: any(named: 'tools'),
+              toolingConfig: any(named: 'toolingConfig'),
+              config: any(named: 'config'),
+            ),
+          ).thenAnswer((_) {
+            final streamController =
+                StreamController<GenerationState<GenerationResult>>();
+
+            Future.microtask(() {
+              streamController.addError(Exception('Generation failed'));
+            });
+
+            return streamController.stream;
+          });
+
+          final controller = await KaiChatController.create(
+            generationService: mockGenerationService,
+          );
+
+          final result = await controller.submit(
+            'Test message',
+            revertInputOnError: true,
+          );
+
+          expect(result, isA<GenerationErrorState<GenerationResult>>());
+
+          controller.dispose();
+        },
+      );
+    });
+
+    group('messagesStream', () {
+      test('should emit messages through stream', () async {
+        final controller = await KaiChatController.create(
+          generationService: mockGenerationService,
+        );
+
+        final messagesList = <IList<CoreMessage>>[];
+        final subscription = controller.messagesStream.listen(messagesList.add);
+
+        await controller.submit('Hello');
+
+        expect(messagesList.length, greaterThan(0));
+
+        await subscription.cancel();
+        controller.dispose();
       });
     });
   });

@@ -19,7 +19,7 @@ class FirebaseAiContentAdapter
       CoreMessageType.unknown => null,
     };
 
-    // Check if we have stored original Content
+    // Check if we have stored original Content with timestamp
     if (message.extensions.containsKey('_originalContent')) {
       final originalContentJson = message.extensions['_originalContent'];
       if (originalContentJson != null) {
@@ -86,7 +86,8 @@ class FirebaseAiContentAdapter
     final combinedText = textParts.map((part) => part.text).join('\n').trim();
 
     // Store the entire Content object as JSON for perfect reconstruction
-    extensions['_originalContent'] = content.toJson();
+    final contentJson = content.toJson();
+    extensions['_originalContent'] = contentJson;
 
     final messageType = switch (content.role) {
       'user' => CoreMessageType.user,
@@ -95,6 +96,21 @@ class FirebaseAiContentAdapter
       'function' => CoreMessageType.function,
       _ => CoreMessageType.unknown,
     };
+
+    // Try to preserve timestamp from stored content or extensions
+    DateTime? timestamp;
+    if (contentJson.containsKey('_timestamp')) {
+      try {
+        timestamp = DateTime.parse(contentJson['_timestamp'] as String);
+      } catch (e) {
+        // If parsing fails, use current time
+      }
+    }
+
+    // Store timestamp in extensions for future round-trip conversions
+    if (timestamp != null) {
+      extensions['_timestamp'] = timestamp.toIso8601String();
+    }
 
     return CoreMessage.create(
       type: messageType,
