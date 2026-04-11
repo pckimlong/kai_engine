@@ -41,9 +41,7 @@ class KaiMessageBubble extends StatelessWidget {
         ? (theme.userTextColor ?? colors.onPrimary)
         : (theme.aiTextColor ?? colors.onSurface);
 
-    final textStyle = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: textColor, height: 1.35);
+    final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(color: textColor);
 
     final content =
         contentBuilder?.call(context, message) ??
